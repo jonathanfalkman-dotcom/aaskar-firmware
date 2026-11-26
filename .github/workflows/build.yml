@@ -1,0 +1,42 @@
+name: Build Aaskar firmware
+
+on:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:release-v6.1
+    steps:
+      - name: Checkout XiaoZhi v2.6.0
+        uses: actions/checkout@v4
+        with:
+          repository: 78/xiaozhi-esp32
+          ref: v2.6.0
+          path: xiaozhi
+
+      - name: Build C6-Touch-LCD-1.54, sv-SE, Hi Jason
+        shell: bash
+        working-directory: xiaozhi
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE/xiaozhi"
+          . "$IDF_PATH/export.sh"
+          python scripts/build.py waveshare/esp32-c6-touch-lcd-1.54 \
+            --name esp32-c6-touch-lcd-1.54 \
+            --language sv-SE \
+            --wake-word wn9s_hijason
+          ls -la build/merged-binary.bin
+          sha256sum build/merged-binary.bin
+          cp build/merged-binary.bin "$GITHUB_WORKSPACE/aaskar-c6-1.54-sv-hijason.bin"
+
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Aaskar C6-1.54 sv-SE Hi Jason (build ${{ github.run_number }})
+          files: aaskar-c6-1.54-sv-hijason.bin
